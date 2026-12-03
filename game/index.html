@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="PRESSLOCK — slide rows and columns of a 5x5 letterpress tray to forge two crossing 5-letter words at once. A word game with a coupled Keystone cross and brass pins.">
+<title>PRESSLOCK — A Letterpress Word Puzzle</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="stage">
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark">P</span>
+      <div class="brand-text">
+        <h1>PRESSLOCK</h1>
+        <p>A letterpress word puzzle · Est. 1897</p>
+      </div>
+    </div>
+    <div class="masthead-centre">
+      <span id="plateLabel" class="plate-label">PLATE 1 / 5</span>
+      <span class="edition-note">5-Plate Edition</span>
+    </div>
+    <div class="masthead-right">
+      <span id="movesLabel" class="moves-label">Moves 0 • Par 3</span>
+      <button id="soundBtn" type="button" aria-pressed="true">🔊 Sound on</button>
+    </div>
+  </header>
+
+  <p id="ruleStrip" class="rule-strip"><strong>THE TWIST —</strong> Slide any row or column (it wraps around) to forge <strong>TWO 5-letter words at once</strong>: one <em>across</em> the brass rail, one <em>down</em> the brass rail, sharing the gold Keystone. Any valid pair stamps the plate. Pinned tiles stay bolted.</p>
+
+  <main class="board-area">
+    <section class="panel left-panel" aria-label="Rails and press controls">
+      <div class="rail-box" id="acrossBox">
+        <h2>ACROSS · ROW 3</h2>
+        <div id="acrossWord" class="rail-word" aria-label="Across rail word"></div>
+        <p id="acrossState" class="rail-state">Not a word yet</p>
+      </div>
+      <div class="rail-box" id="downBox">
+        <h2>DOWN · COLUMN 3</h2>
+        <div id="downWord" class="rail-word" aria-label="Down rail word"></div>
+        <p id="downState" class="rail-state">Not a word yet</p>
+      </div>
+      <button id="stampBtn" type="button" class="stamp-btn">⬇ STAMP PLATE</button>
+      <div class="btn-row">
+        <button id="undoBtn" type="button">↩ Undo <kbd>Z</kbd></button>
+        <button id="resetBtn" type="button">⟲ Reset <kbd>R</kbd></button>
+        <button id="hintBtn" type="button">💡 Hint <kbd>H</kbd></button>
+      </div>
+      <p id="hintLine" class="hint-line">Stuck? Hint nudges one letter home — it never spoils the cross.</p>
+    </section>
+
+    <section class="tray-wrap" aria-label="Letter tray">
+      <div id="arrows"></div>
+      <div id="tray" role="group" aria-label="5 by 5 letter tray. Focus a tile and use the arrow keys to slide its row or column."></div>
+    </section>
+
+    <section class="panel right-panel" aria-label="How to play and plates">
+      <h2>HOW TO PLAY</h2>
+      <ol class="howto">
+        <li><strong>Slide</strong> rows &amp; columns — drag a tile, click a brass arrow, or use arrow keys.</li>
+        <li><strong>Forge two words</strong> on the brass rails at once — the Keystone belongs to both.</li>
+        <li><strong>Any valid pair wins</strong> — the dictionary decides, not a hidden word.</li>
+        <li><strong>Stamp all 5 plates</strong> to print your Broadsheet. Pins bolt tiles from Plate 3.</li>
+      </ol>
+      <h2>PLATES</h2>
+      <ul id="plateList" class="plate-list"></ul>
+      <p class="controls-note">Controls: drag · brass arrows · arrow keys · <kbd>Space</kbd> Stamp · <kbd>Z</kbd> Undo · <kbd>R</kbd> Reset · <kbd>H</kbd> Hint</p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <div id="broadsheet" class="broadsheet" aria-hidden="true">
+    <div class="sheet-card">
+      <p class="sheet-kicker">THE PRESSLOCK GAZETTE</p>
+      <h2 class="sheet-title">PRINTED BROADSHEET</h2>
+      <p class="sheet-sub">Five plates stamped · one edition, hot off the press</p>
+      <div id="sheetCrosses" class="sheet-crosses"></div>
+      <p id="sheetTotal" class="sheet-total"></p>
+      <p id="sheetSeal" class="sheet-seal gold"></p>
+      <button id="againBtn" type="button" class="again-btn">🖨 PRINT NEW EDITION</button>
+    </div>
+  </div>
+
+  <p id="status" class="sr-only" role="status" aria-live="polite"></p>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
