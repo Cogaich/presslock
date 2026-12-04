@@ -1,14 +1,31 @@
 // PRESSLOCK screenshot scenes, behind ?shot=<name>&seed=<n>. Each scene plays
 // the real rules forward from a fresh edition — no mocked boards, no editor
-// states — so every screenshot is what a short game really looks like, and the
-// same seed always stages the same frame. The main loop sets
+// states — so every screenshot is what a short game really looks like, and
+// the same seed always stages the same frame. The main loop sets
 // window.__shotReady once the scene has painted and settled.
 import { applyMove } from './board.js';
 import { checkRails } from './validator.js';
 
+// Solve one plate outright and stamp it, silently: the building block every
+// staged scene uses for the plates that must already be finished when the
+// frame is taken. Stamping records the cross, the moves, the seal and the
+// points, so the ledger and the cumulative score read as a real run.
+function solveAndStamp(session, index) {
+  session.jumpToPlate(index);
+  const plate = session.plate;
+  const grid = session.freshPlateGrid();
+  for (const move of plate.inverseMoves) applyMove(grid, move);
+  session.loadGrid(grid, plate.inverseMoves.length);
+  session.stamp({ silent: true });
+}
+
 // Apply inverse moves until exactly one rail reads valid: a mid-solve frame
 // where the player is one move from the dual lock.
 function stageMidSolve(session) {
+  // Plate 1 is already stamped when this frame is taken, so the score and
+  // the ledger show a run in progress rather than a cold start. Stamping
+  // plate 1 already advanced the session to plate 2, fresh.
+  solveAndStamp(session, 0);
   const plate = session.plate;
   const total = plate.inverseMoves.length;
   for (let keep = 1; keep <= total; keep += 1) {
@@ -27,11 +44,14 @@ function stageMidSolve(session) {
   session.loadGrid(grid, total - 1);
 }
 
-// The cover: plate 4 (pins visible) solved outright — both rails emerald, the
-// gold Keystone lit, the STAMP lever pulsing. Twist, feedback and payoff in
-// one frame.
+// The cover: plates 1–3 already stamped, plate 4 (pins visible) solved
+// outright — both rails emerald, the gold Keystone lit, the STAMP lever
+// ready. Twist, feedback, progress and payoff in one frame.
 function stageDualLock(session) {
-  session.jumpToPlate(3);
+  solveAndStamp(session, 0);
+  solveAndStamp(session, 1);
+  solveAndStamp(session, 2);
+  // Stamping plate 3 already advanced the session to plate 4, fresh.
   const plate = session.plate;
   const grid = session.freshPlateGrid();
   for (const move of plate.inverseMoves) applyMove(grid, move);
@@ -41,14 +61,7 @@ function stageDualLock(session) {
 // The end of a run: play every plate to its solution and stamp it, so the
 // Broadsheet shows a genuinely completed edition.
 function stageBroadsheet(session) {
-  for (let p = 0; p < 5; p += 1) {
-    session.jumpToPlate(p);
-    const plate = session.plate;
-    const grid = session.freshPlateGrid();
-    for (const move of plate.inverseMoves) applyMove(grid, move);
-    session.loadGrid(grid, plate.inverseMoves.length);
-    session.stamp({ silent: true });
-  }
+  for (let p = 0; p < 5; p += 1) solveAndStamp(session, p);
 }
 
 export function stageShot(name, session) {
@@ -60,7 +73,6 @@ export function stageShot(name, session) {
     return 'dual-lock';
   }
   if (name === 'mid') {
-    session.jumpToPlate(1);
     stageMidSolve(session);
     return 'mid-solve';
   }

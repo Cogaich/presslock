@@ -1,5 +1,5 @@
-// PRESSLOCK validation: what the rails read, whether they are words, how the
-// finished Broadsheet is sealed, and the one-step hint. The dictionary is the
+// PRESSLOCK validation: what the rails read, whether they are words, how
+// each stamped plate is sealed, and the one-step hint. The dictionary is the
 // judge, not a hidden word list — any pair of valid words stamps the plate.
 import { WORD_SET } from './dictionary.js';
 import { RAIL, SIZE, railWord } from './board.js';
@@ -24,6 +24,25 @@ export function sealFor(totalMoves, totalPar) {
   if (totalMoves <= totalPar) return 'GOLD';
   if (totalMoves <= totalPar + 6) return 'COPPER';
   return 'IRON';
+}
+
+// The seal of ONE stamped plate, from that plate's moves against its own
+// Par — the per-plate cousin of sealFor. Stamped exactly on Par earns GOLD,
+// one move over earns COPPER, anything slower earns IRON. The +1 COPPER
+// band mirrors the edition seal's +6 spread over five plates. This is the
+// only new rule in v2 and it only reads moves and Par; it never touches
+// solving, the dictionary, or the generator.
+export function plateSeal(moves, par) {
+  if (moves <= par) return 'GOLD';
+  if (moves <= par + 1) return 'COPPER';
+  return 'IRON';
+}
+
+// Points one stamped plate is worth, from its seal. The edition score is
+// the sum across the five plates, so a clean run is worth 500.
+export const SEAL_POINTS = { GOLD: 100, COPPER: 60, IRON: 30 };
+export function scoreForSeal(seal) {
+  return SEAL_POINTS[seal] ?? 0;
 }
 
 // A nudge, never a spoiler: find the first rail cell that does not yet match

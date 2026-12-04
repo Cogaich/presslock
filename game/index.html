@@ -22,6 +22,8 @@
       <span class="edition-note">5-Plate Edition</span>
     </div>
     <div class="masthead-right">
+      <!-- Cumulative edition score: GOLD 100 / COPPER 60 / IRON 30 a plate. -->
+      <span id="scoreLabel" class="score-label">SCORE 0</span>
       <span id="movesLabel" class="moves-label">Moves 0 • Par 3</span>
       <button id="soundBtn" type="button" aria-pressed="true">🔊 Sound on</button>
     </div>
@@ -41,7 +43,7 @@
         <div id="downWord" class="rail-word" aria-label="Down rail word"></div>
         <p id="downState" class="rail-state">Not a word yet</p>
       </div>
-      <button id="stampBtn" type="button" class="stamp-btn">⬇ STAMP PLATE</button>
+      <button id="stampBtn" type="button" class="stamp-btn locked"><span class="stamp-label">🔒 LOCK BOTH RAILS</span><span class="stamp-key">Space</span></button>
       <div class="btn-row">
         <button id="undoBtn" type="button">↩ Undo <kbd>Z</kbd></button>
         <button id="resetBtn" type="button">⟲ Reset <kbd>R</kbd></button>
@@ -79,6 +81,7 @@
       <div id="sheetCrosses" class="sheet-crosses"></div>
       <p id="sheetTotal" class="sheet-total"></p>
       <p id="sheetSeal" class="sheet-seal gold"></p>
+      <p id="sheetScore" class="sheet-score"></p>
       <button id="againBtn" type="button" class="again-btn">🖨 PRINT NEW EDITION</button>
     </div>
   </div>

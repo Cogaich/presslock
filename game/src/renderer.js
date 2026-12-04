@@ -32,15 +32,18 @@ export function createRenderer(doc) {
   const downWord = doc.getElementById('downWord');
   const downState = doc.getElementById('downState');
   const plateLabel = doc.getElementById('plateLabel');
+  const scoreLabel = doc.getElementById('scoreLabel');
   const movesLabel = doc.getElementById('movesLabel');
   const plateList = doc.getElementById('plateList');
   const toastBox = doc.getElementById('toast');
   const stampBtn = doc.getElementById('stampBtn');
+  const stampLabel = stampBtn.querySelector('.stamp-label');
   const hintLine = doc.getElementById('hintLine');
   const sheet = doc.getElementById('broadsheet');
   const sheetCrosses = doc.getElementById('sheetCrosses');
   const sheetTotal = doc.getElementById('sheetTotal');
   const sheetSeal = doc.getElementById('sheetSeal');
+  const sheetScore = doc.getElementById('sheetScore');
   const status = doc.getElementById('status');
 
   const tiles = new Map();
@@ -112,10 +115,26 @@ export function createRenderer(doc) {
 
   // (Re)build the tile divs for a fresh plate. Tiles are <button>s so the
   // keyboard can focus a cell and slide its row or column with the arrows.
+  // Two burnished-brass tracks run underneath the tiles first, framing the
+  // rail row and the rail column as one continuous cross — the target rails
+  // read instantly from plate 1, before any word is valid.
   function buildTray(grid, onTileKey) {
     tray.innerHTML = '';
     tiles.clear();
     lastPos.clear();
+    const rowTrack = el('div', 'rail-track rail-track-row');
+    rowTrack.style.left = '0px';
+    rowTrack.style.top = `${cellTop(RAIL) - 3}px`;
+    // 460 px is #tray's fixed size in style.css; the band spans it edge to edge.
+    rowTrack.style.width = '460px';
+    rowTrack.style.height = `${TILE + 6}px`;
+    tray.appendChild(rowTrack);
+    const colTrack = el('div', 'rail-track rail-track-col');
+    colTrack.style.left = `${cellLeft(RAIL) - 3}px`;
+    colTrack.style.top = '0px';
+    colTrack.style.width = `${TILE + 6}px`;
+    colTrack.style.height = '460px';
+    tray.appendChild(colTrack);
     for (let r = 0; r < SIZE; r += 1) {
       for (let c = 0; c < SIZE; c += 1) {
         const t = grid[r][c];
@@ -126,9 +145,13 @@ export function createRenderer(doc) {
         node.dataset.col = String(c);
         node.setAttribute('aria-label', `Tile ${t.ch}, row ${r + 1}, column ${c + 1}${t.pin ? ', pinned' : ''}`);
         if (t.pin) {
-          const rivet = el('span', 'rivet');
-          rivet.title = 'Pinned — stays bolted';
-          node.appendChild(rivet);
+          // Four brass rivets, one in each corner, so a bolted tile reads as
+          // bolted even at thumbnail size — one small rivet did not.
+          for (const corner of ['tl', 'tr', 'bl', 'br']) {
+            const rivet = el('span', `rivet rivet-${corner}`);
+            rivet.title = 'Pinned — stays bolted';
+            node.appendChild(rivet);
+          }
         }
         node.addEventListener('keydown', (ev) => onTileKey(ev, r, c));
         tray.appendChild(node);
@@ -169,6 +192,10 @@ export function createRenderer(doc) {
     });
   }
 
+  // The rail readouts, and the stamp lever's two honest states: muted and
+  // asking for both rails until the cross is forged, gleaming gold with its
+  // Space badge once both rails read valid. The lever stays clickable when
+  // locked — pressing it then explains what is missing, as before.
   function renderRails(check) {
     acrossWord.innerHTML = '';
     acrossWord.appendChild(wordSpans(check.across.word));
@@ -181,13 +208,22 @@ export function createRenderer(doc) {
     tray.classList.toggle('across-valid', check.across.valid);
     tray.classList.toggle('down-valid', check.down.valid);
     tray.classList.toggle('dual-lock', check.both);
-    stampBtn.classList.toggle('ready', check.both);
+    if (check.both) {
+      stampBtn.classList.remove('locked');
+      stampBtn.classList.add('ready');
+      stampLabel.textContent = '⬇ STAMP PLATE';
+    } else {
+      stampBtn.classList.add('locked');
+      stampBtn.classList.remove('ready');
+      stampLabel.textContent = '🔒 LOCK BOTH RAILS';
+    }
     stampBtn.disabled = false;
   }
 
   function renderHud(session) {
     const plate = session.plate;
     plateLabel.textContent = `PLATE ${plate.number} / 5`;
+    scoreLabel.textContent = `SCORE ${session.score}`;
     movesLabel.textContent = `Moves ${session.moves} • Par ${plate.par}`;
     plateList.innerHTML = '';
     session.edition.plates.forEach((p, i) => {
@@ -195,7 +231,7 @@ export function createRenderer(doc) {
       const li = el('li', `plate-row${i === session.plateIndex ? ' current' : ''}${done ? ' done' : ''}`);
       if (i === session.plateIndex) li.setAttribute('aria-current', 'true');
       const name = el('span', 'plate-name', `Plate ${p.number}`);
-      const info = el('span', 'plate-info', done ? `${done.across} ✕ ${done.down} · ${done.moves} moves` : `Par ${p.par}${p.pins ? ` · ${p.pins} pin${p.pins > 1 ? 's' : ''}` : ''}`);
+      const info = el('span', 'plate-info', done ? `${done.across} ✕ ${done.down} · ${done.moves} moves · +${done.points}` : `Par ${p.par}${p.pins ? ` · ${p.pins} pin${p.pins > 1 ? 's' : ''}` : ''}`);
       li.appendChild(name);
       li.appendChild(info);
       plateList.appendChild(li);
@@ -234,7 +270,8 @@ export function createRenderer(doc) {
   }
 
   // The finished Broadsheet: all five stamped crosses as little brass
-  // crosses, the total against Par, and the wax seal the run earned.
+  // crosses, the total against Par, the wax seal the run earned, and the
+  // final score the edition was worth.
   function showBroadsheet(session) {
     sheetCrosses.innerHTML = '';
     session.stamped.forEach((done, i) => {
@@ -259,6 +296,7 @@ export function createRenderer(doc) {
     sheetTotal.textContent = `Total ${session.totalMoves} moves · Par ${session.edition.totalPar}`;
     sheetSeal.textContent = seal === 'GOLD' ? '★ GOLD WAX SEAL ★' : seal === 'COPPER' ? '★ COPPER WAX SEAL ★' : '★ IRON WAX SEAL ★';
     sheetSeal.className = `sheet-seal ${seal.toLowerCase()}`;
+    sheetScore.textContent = `★ FINAL SCORE ${session.score} ★`;
     sheet.classList.add('open');
     sheet.setAttribute('aria-hidden', 'false');
   }

@@ -1,12 +1,13 @@
 // PRESSLOCK session: bootstrap, plate progression and orchestration. The
-// session owns the edition, the current tray, the move count, undo history and
-// the stamped crosses; the board module owns the tray math, the renderer owns
-// the paint, and input owns the gestures. ?seed=N fixes the edition.
-// ?shot=dual|rules|mid|broadsheet stages that scene instead of a fresh game
-// and sets window.__shotReady once it has painted and settled.
+// session owns the edition, the current tray, the move count, the cumulative
+// score, the undo history and the stamped crosses; the board module owns the
+// tray math, the renderer owns the paint, and input owns the gestures.
+// ?seed=N fixes the edition. ?shot=dual|rules|mid|broadsheet stages that
+// scene instead of a fresh game and sets window.__shotReady once it has
+// painted and settled.
 import { cloneGrid, applyMove, gridKey, lineHasPin } from './board.js';
 import { makeEdition } from './puzzles.js';
-import { checkRails, sealFor, hintFor } from './validator.js';
+import { checkRails, sealFor, plateSeal, scoreForSeal, hintFor } from './validator.js';
 import { createRenderer } from './renderer.js';
 import { attachInput } from './input.js';
 import { createAudio } from './audio.js';
@@ -38,6 +39,9 @@ const session = {
   undoStack: [],
   stamped: [null, null, null, null, null],
   totalMoves: 0,
+  // Cumulative edition score: each stamped plate adds its seal's points
+  // (GOLD 100 / COPPER 60 / IRON 30). It only ever grows in stamp().
+  score: 0,
   seal: null,
   prevCheck: null,
 
@@ -119,22 +123,30 @@ const session = {
     }
     audio.press();
     renderer.pressTray();
+    // The plate's seal — and its points — come from how it was stamped:
+    // on Par is GOLD (100), one over is COPPER (60), slower is IRON (30).
+    // The score only ever grows here, one stamped plate at a time.
+    const seal = plateSeal(this.moves, this.plate.par);
+    const points = scoreForSeal(seal);
     this.stamped[this.plateIndex] = {
       across: check.across.word,
       down: check.down.word,
       moves: this.moves,
+      seal,
+      points,
     };
+    this.score += points;
     this.totalMoves += this.moves;
     if (this.plateIndex === 4) {
       this.seal = sealFor(this.totalMoves, this.edition.totalPar);
       renderer.showBroadsheet(this);
-      renderer.announce(`Edition complete. ${this.seal} wax seal. ${this.totalMoves} moves against par ${this.edition.totalPar}.`);
+      renderer.announce(`Edition complete. ${this.seal} wax seal. ${this.totalMoves} moves against par ${this.edition.totalPar}. Final score ${this.score}.`);
       if (!options.silent) renderer.toast('Edition printed! Your Broadsheet is ready.', 'good');
       this.refresh();
       return true;
     }
     if (!options.silent) {
-      renderer.toast(`Plate ${this.plate.number} stamped — ${check.across.word} ✕ ${check.down.word}!`, 'good');
+      renderer.toast(`Plate ${this.plate.number} stamped — ${check.across.word} ✕ ${check.down.word}! +${points} points.`, 'good');
     }
     this.jumpToPlate(this.plateIndex + 1);
     return true;
@@ -179,6 +191,7 @@ const session = {
     this.plateIndex = 0;
     this.stamped = [null, null, null, null, null];
     this.totalMoves = 0;
+    this.score = 0;
     this.seal = null;
     renderer.hideBroadsheet();
     this.loadGrid(this.freshPlateGrid(), 0);
